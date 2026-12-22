@@ -17,16 +17,11 @@ def compute_density(
         for particle_j in particles:
 
             distance = np.linalg.norm(
-                particle_i.position
-                - particle_j.position
+                particle_i.position - particle_j.position
             )
 
             density += (
-                particle_j.mass
-                * cubic_spline_kernel(
-                    distance,
-                    h
-                )
+                particle_j.mass * cubic_spline_kernel(distance,h)
             )
 
         particle_i.density = density
@@ -40,15 +35,13 @@ def compute_pressure(
     for particle in particles:
 
         density_difference = (
-            particle.density
-            - critical_density
+            particle.density - critical_density
         )
 
         if density_difference > 0:
 
             particle.pressure = (
-                pressure_coefficient
-                * density_difference
+                pressure_coefficient * density_difference
             )
 
         else:
@@ -67,21 +60,12 @@ def desired_speed_from_density(
     if density >= jam_density:
         return 0.0
 
-    ratio = (
-        jam_density - density
-    ) / (
-        jam_density
-        - critical_density
-    )
+    ratio = (jam_density - density) / ( jam_density - critical_density)
 
     return (
         free_speed * ratio
     )
 
-
-# =================================================
-# ARTIFICIAL VISCOSITY
-# =================================================
 
 def compute_artificial_viscosity(
     particle_i,
@@ -91,26 +75,15 @@ def compute_artificial_viscosity(
     sound_speed=1.0,
     epsilon=0.01
 ):
-    """
-    Artificial viscosity term Pi_ij.
-
-    This term is only active when two particles
-    are moving toward each other.
-
-    It helps reduce oscillation and numerical
-    instability in high-density regions.
-    """
 
     # Position difference
     r_ij = (
-        particle_i.position
-        - particle_j.position
+        particle_i.position - particle_j.position
     )
 
     # Velocity difference
     v_ij = (
-        particle_i.velocity
-        - particle_j.velocity
+        particle_i.velocity - particle_j.velocity
     )
 
     # Check whether particles
@@ -130,37 +103,23 @@ def compute_artificial_viscosity(
         r_ij
     )
 
-    # mu_ij
     mu_ij = (
-        h * dot_product
-        / (
-            distance_squared
-            + epsilon * h ** 2
-        )
+        h * dot_product / (distance_squared + epsilon * h ** 2)
     )
 
-    average_density = (
-        particle_i.density
-        + particle_j.density
-    ) / 2.0
+    average_density = (particle_i.density + particle_j.density) / 2.0
 
     if average_density <= 1e-8:
         return 0.0
 
     # Pi_ij
     pi_ij = (
-        -alpha
-        * sound_speed
-        * mu_ij
-        / average_density
+        -alpha * sound_speed * mu_ij / average_density
     )
 
     return pi_ij
 
 
-# =================================================
-# PRESSURE + VISCOSITY ACCELERATION
-# =================================================
 
 def compute_pressure_acceleration(
     particles,
@@ -182,8 +141,7 @@ def compute_pressure_acceleration(
                 continue
 
             distance = np.linalg.norm(
-                particle_i.position
-                - particle_j.position
+                particle_i.position - particle_j.position
             )
 
             # Cubic spline kernel
@@ -201,9 +159,6 @@ def compute_pressure_acceleration(
                 epsilon
             )
 
-            # --------------------------------
-            # Artificial viscosity Pi_ij
-            # --------------------------------
 
             viscosity = (
                 compute_artificial_viscosity(
@@ -213,18 +168,8 @@ def compute_pressure_acceleration(
                 )
             )
 
-            # --------------------------------
-            # Pressure + viscosity term
-            # --------------------------------
-
             pressure_term = (
-                particle_i.pressure
-                / (rho_i ** 2)
-                +
-                particle_j.pressure
-                / (rho_j ** 2)
-                +
-                viscosity
+                particle_i.pressure / (rho_i ** 2) + particle_j.pressure / (rho_j ** 2) + viscosity
             )
 
             # Kernel gradient
@@ -237,9 +182,7 @@ def compute_pressure_acceleration(
             )
 
             pressure_acceleration -= (
-                particle_j.mass
-                * pressure_term
-                * gradient
+                particle_j.mass * pressure_term * gradient
             )
 
         pressure_accelerations.append(
@@ -249,9 +192,6 @@ def compute_pressure_acceleration(
     return pressure_accelerations
 
 
-# =================================================
-# DRIVING / DESIRED MOTION
-# =================================================
 
 def compute_driving_acceleration(
     particle,
@@ -262,8 +202,7 @@ def compute_driving_acceleration(
     tau
 ):
     direction = (
-        target
-        - particle.position
+        target - particle.position
     )
 
     distance = np.linalg.norm(
@@ -273,8 +212,7 @@ def compute_driving_acceleration(
     if distance > 0:
 
         direction = (
-            direction
-            / distance
+            direction / distance
         )
 
     else:
@@ -301,17 +239,10 @@ def compute_driving_acceleration(
     )
 
     # Relaxation equation
-    driving_acceleration = (
-        desired_velocity
-        - particle.velocity
-    ) / tau
+    driving_acceleration = ( desired_velocity - particle.velocity ) / tau
 
     return driving_acceleration
 
-
-# =================================================
-# TOTAL PARTICLE ACCELERATION
-# =================================================
 
 def compute_accelerations(
     particles,
@@ -347,6 +278,5 @@ def compute_accelerations(
         )
 
         particle.acceleration = (
-            driving_acceleration
-            + pressure_accelerations[index]
+            driving_acceleration + pressure_accelerations[index]
         )
